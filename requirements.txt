@@ -1,0 +1,6 @@
+# Runtime: servidor MCP + agente de exemplo.
+# O gerador de dados usa apenas a biblioteca padrão do Python.
+mcp==1.14.0
+pydantic==2.12.4
+pydantic-core==2.41.5
+anthropic==2.18.0

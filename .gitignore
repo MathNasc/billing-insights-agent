@@ -1,0 +1,17 @@
+# Gerados localmente — regenere com `python data/generate.py && python data/load.py`
+data/billing.db
+data/raw/*.csv
+!data/raw/.gitkeep
+
+# Ambiente e segredos (nunca commitar)
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Power BI (o .pbix é montado no Desktop seguindo powerbi/dashboard-spec.md)
+*.pbix
+
+# Sistema
+.DS_Store

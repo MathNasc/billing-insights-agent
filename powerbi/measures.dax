@@ -1,0 +1,130 @@
+// Medidas DAX — billing-insights-agent
+// Cole na tabela `invoices` no Power BI Desktop.
+// Convenção: faturas com status = "cancelado" são excluídas da receita.
+// Data de referência para vencimento: 2026-01-31.
+
+// --- Receita ---
+Receita Total =
+SUMX(
+    FILTER(invoices, invoices[status] <> "cancelado"),
+    invoices[total_amount]
+)
+
+Receita Paga =
+SUMX(
+    FILTER(invoices, invoices[status] = "pago"),
+    invoices[total_amount]
+)
+
+Receita Vencida =
+SUMX(
+    FILTER(invoices, invoices[status] = "vencido"),
+    invoices[total_amount]
+)
+
+// Saldo a receber de faturas vencidas (total - pagos). Usa a soma de payments.
+Saldo Vencido a Receber =
+SUMX(
+    FILTER(invoices, invoices[status] = "vencido"),
+    invoices[total_amount]
+)
+- CALCULATE(
+    SUM(payments[amount]),
+    TREATAS(
+        VALUES(invoices[invoice_id]),
+        payments[invoice_id]
+    ),
+    FILTER(
+        invoices,
+        invoices[status] = "vencido"
+    )
+)
+
+// --- Ticket e volume ---
+Ticket Médio =
+DIVIDE(
+    [Receita Total],
+    COUNTROWS(
+        FILTER(invoices, invoices[status] <> "cancelado")
+    )
+)
+
+Qtd Faturas =
+COUNTROWS(
+    FILTER(invoices, invoices[status] <> "cancelado")
+)
+
+Qtd Faturas Vencidas =
+COUNTROWS(
+    FILTER(invoices, invoices[status] = "vencido")
+)
+
+// --- Inadimplência ---
+Inadimplência % =
+DIVIDE(
+    [Qtd Faturas Vencidas],
+    [Qtd Faturas]
+)
+
+Inadimplência % (R$) =
+DIVIDE(
+    [Receita Vencida],
+    [Receita Total]
+)
+
+// --- Anomalias ---
+// Contagem de anomalias por tipo — requer a tabela vw_anomalies importada
+// (ver MODELO.md, Opção B) ou uma tabela calculada equivalente.
+Qtd Divergências =
+COUNTROWS(
+    FILTER(
+        vw_anomalies,
+        vw_anomalies[anomaly_type] = "total_divergente"
+    )
+)
+
+Qtd Duplicatas =
+COUNTROWS(
+    FILTER(
+        vw_anomalies,
+        vw_anomalies[anomaly_type] = "duplicata"
+    )
+)
+
+Qtd Overpayments =
+COUNTROWS(
+    FILTER(
+        vw_anomalies,
+        vw_anomalies[anomaly_type] = "overpayment"
+    )
+)
+
+Qtd Sem Pagamento =
+COUNTROWS(
+    FILTER(
+        vw_anomalies,
+        vw_anomalies[anomaly_type] = "sem_pagamento"
+    )
+)
+
+Total Anomalias =
+COUNTROWS(vw_anomalies)
+
+// --- Apoio ---
+Receita Acumulada no Ano =
+TOTALYTD(
+    [Receita Total],
+    'Calendário'[Date]
+)
+
+Receita Mês Anterior =
+CALCULATE(
+    [Receita Total],
+    PREVIOUSMONTH('Calendário'[Date])
+)
+
+Variação Receita vs Mês Anterior % =
+DIVIDE(
+    [Receita Total] - [Receita Mês Anterior],
+    [Receita Mês Anterior]
+)
